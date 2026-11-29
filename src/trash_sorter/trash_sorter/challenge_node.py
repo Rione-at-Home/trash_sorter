@@ -40,11 +40,25 @@ class ChallengeNode(Node):
 
         self.axes_tolerance = 0.5  # change to make the sticks more sensitive
 
-        self.hold_duration_sec = 0.5  # change to make changes to arm positions faster
+        self.hold_duration_sec = 0.5  # change to change arm base rotation speed
+
+        self.arm_hold_duration_sec = 1.68  # change to change arm pose change speed, at the risk of stability
         
         self.press_start_time = None
         self.repeat_while_held = True
         self.has_triggered = False
+
+        # TODO: testposes only
+        self.fwdgrab = [0, 95, 50, -55, 0]
+        self.halfupgrab = [0, 47, 50, -55, 0]
+        self.upgrab = [0, 0, 50, -55, 0]
+        self.fronthov = [0, 0, -32, -77, 0]
+        self.backhov = [0, 0, -63, -40, 0]
+        self.master = [self.backhov, self.fronthov, self.upgrab, self.halfupgrab, self.fwdgrab]
+        self.hand_index=0
+
+        self.hand_curr=0
+
 
     def listener_callback(self, msg: Joy):
         # oh how i miss switch statements
@@ -62,7 +76,7 @@ class ChallengeNode(Node):
 
         # arm movement
         # FIXME: holy spaghetti batman
-        if msg.axes[3] > self.axes_tolerance:
+        if msg.axes[3] < -self.axes_tolerance:
             if self.press_start_time is None:
                 self.press_start_time = now
                 self.has_triggered = False
@@ -86,7 +100,7 @@ class ChallengeNode(Node):
 
                     self.robot.arm.move(self.curr_pose)
 
-        elif msg.axes[3] < -self.axes_tolerance:
+        elif msg.axes[3] > self.axes_tolerance:
             if self.press_start_time is None:
                 self.press_start_time = now
                 self.has_triggered = False
@@ -109,14 +123,118 @@ class ChallengeNode(Node):
                     print(self.curr_pose)
 
                     self.robot.arm.move(self.curr_pose)
+
+        # for mid-arm
+        elif msg.axes[4] > self.axes_tolerance:
+            if self.press_start_time is None:
+                self.press_start_time = now
+                self.has_triggered = False
+            else:
+                elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
+                
+                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                    if self.hand_index + 1 < len(self.master):
+                        self.hand_index += 1
+                    
+                    if self.repeat_while_held:
+                        # Reset timer to trigger again after another hold_duration_sec
+                        self.press_start_time = now 
+                    else:
+                        # Lock until button is released
+                        self.has_triggered = True
+                    self.get_logger().info(f'Threshold met! Counter: {self.hand_index}')
+
+                    self.curr_pose = [self.base_rotation,
+                                    self.master[self.hand_index][1],
+                                    self.master[self.hand_index][2],
+                                    self.master[self.hand_index][3],
+                                    self.hand_curr]
+                    self.robot.arm.move(self.curr_pose)
+
+        elif msg.axes[4] < -self.axes_tolerance:
+            if self.press_start_time is None:
+                self.press_start_time = now
+                self.has_triggered = False
+            else:
+                elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
+                
+                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                    if self.hand_index > 0:
+                        self.hand_index -= 1
+                    
+                    if self.repeat_while_held:
+                        # Reset timer to trigger again after another hold_duration_sec
+                        self.press_start_time = now 
+                    else:
+                        # Lock until button is released
+                        self.has_triggered = True
+                    self.get_logger().info(f'Threshold met! Counter: {self.hand_index}')
+
+                    self.curr_pose = [self.base_rotation,
+                                    self.master[self.hand_index][1],
+                                    self.master[self.hand_index][2],
+                                    self.master[self.hand_index][3],
+                                    self.hand_curr]
+                    self.robot.arm.move(self.curr_pose)
+
+        # hand
+        # six seveeeeen
+        elif msg.buttons[6]:
+            if self.press_start_time is None:
+                self.press_start_time = now
+                self.has_triggered = False
+            else:
+                elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
+                
+                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                    if self.curr_pose[-1] == 0:
+                        self.hand_curr -= 30
+                    
+                    if self.repeat_while_held:
+                        # Reset timer to trigger again after another hold_duration_sec
+                        self.press_start_time = now 
+                    else:
+                        # Lock until button is released
+                        self.has_triggered = True
+                    self.get_logger().info(f'Threshold met! Counter: {self.hand_curr}')
+
+                    self.curr_pose = [self.base_rotation,
+                                    self.master[self.hand_index][1],
+                                    self.master[self.hand_index][2],
+                                    self.master[self.hand_index][3],
+                                    self.hand_curr]
+                    self.robot.arm.move(self.curr_pose)
+        elif msg.buttons[7]:
+            if self.press_start_time is None:
+                self.press_start_time = now
+                self.has_triggered = False
+            else:
+                elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
+                
+                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                    if self.curr_pose[-1] == -30:
+                        self.hand_curr += 30
+                    
+                    if self.repeat_while_held:
+                        # Reset timer to trigger again after another hold_duration_sec
+                        self.press_start_time = now 
+                    else:
+                        # Lock until button is released
+                        self.has_triggered = True
+                    self.get_logger().info(f'Threshold met! Counter: {self.hand_curr}')
+
+                    self.curr_pose = [self.base_rotation,
+                                    self.master[self.hand_index][1],
+                                    self.master[self.hand_index][2],
+                                    self.master[self.hand_index][3],
+                                    self.hand_curr]
+                    self.robot.arm.move(self.curr_pose)
         else:
             self.press_start_time = None
             self.has_triggered = False
 
-        # hand
-        # six seveeeeen
         if msg.buttons[0]:
-            self.robot.arm.move([0, 0, 0, 0, 0])
+            self.robot.arm.move(self.backhov)
 
 
        
