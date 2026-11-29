@@ -38,23 +38,26 @@ class ChallengeNode(Node):
 
         self.curr_pose = [0, 0, 0, 0, 0]
 
-        self.axes_tolerance = 0.5  # change to make the sticks more sensitive
+        self.axes_tolerance = 0.5  # decrease to make the sticks more sensitive
 
-        self.hold_duration_sec = 0.5  # change to change arm base rotation speed
+        self.hold_duration_sec = 0.5  # decrease to increase arm base rotation speed
 
-        self.arm_hold_duration_sec = 1.68  # change to change arm pose change speed, at the risk of stability
+        self.arm_hold_duration_sec = 1.5  # decrease to increase arm pose change speed, at the risk of stability
+
+        self.hand_hold_duration_sec = 0.2 # decrease to increase speed of hand change
         
         self.press_start_time = None
         self.repeat_while_held = True
         self.has_triggered = False
 
         # TODO: testposes only
+        self.wristdown = [0, 95, 50, -45, 0]
         self.fwdgrab = [0, 95, 50, -55, 0]
         self.halfupgrab = [0, 47, 50, -55, 0]
         self.upgrab = [0, 0, 50, -55, 0]
         self.fronthov = [0, 0, -32, -77, 0]
         self.backhov = [0, 0, -63, -40, 0]
-        self.master = [self.backhov, self.fronthov, self.upgrab, self.halfupgrab, self.fwdgrab]
+        self.master = [self.backhov, self.fronthov, self.upgrab, self.halfupgrab, self.fwdgrab, self.wristdown]
         self.hand_index=0
 
         self.hand_curr=0
@@ -76,7 +79,7 @@ class ChallengeNode(Node):
 
         # arm movement
         # FIXME: holy spaghetti batman
-        if msg.axes[3] < -self.axes_tolerance:
+        if msg.axes[3] > self.axes_tolerance:
             if self.press_start_time is None:
                 self.press_start_time = now
                 self.has_triggered = False
@@ -100,7 +103,7 @@ class ChallengeNode(Node):
 
                     self.robot.arm.move(self.curr_pose)
 
-        elif msg.axes[3] > self.axes_tolerance:
+        elif msg.axes[3] < -self.axes_tolerance:
             if self.press_start_time is None:
                 self.press_start_time = now
                 self.has_triggered = False
@@ -186,7 +189,7 @@ class ChallengeNode(Node):
             else:
                 elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
                 
-                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                if elapsed_sec >= self.hand_hold_duration_sec and not self.has_triggered:
                     if self.curr_pose[-1] == 0:
                         self.hand_curr -= 30
                     
@@ -211,7 +214,7 @@ class ChallengeNode(Node):
             else:
                 elapsed_sec = (now - self.press_start_time).nanoseconds / 1e9
                 
-                if elapsed_sec >= self.arm_hold_duration_sec and not self.has_triggered:
+                if elapsed_sec >= self.hand_hold_duration_sec and not self.has_triggered:
                     if self.curr_pose[-1] == -30:
                         self.hand_curr += 30
                     
@@ -234,7 +237,13 @@ class ChallengeNode(Node):
             self.has_triggered = False
 
         if msg.buttons[0]:
-            self.robot.arm.move(self.backhov)
+            self.hand_index = 0
+            self.curr_pose = [self.base_rotation,
+                            self.master[self.hand_index][1],
+                            self.master[self.hand_index][2],
+                            self.master[self.hand_index][3],
+                            self.hand_curr]
+            self.robot.arm.move(self.curr_pose)
 
 
        

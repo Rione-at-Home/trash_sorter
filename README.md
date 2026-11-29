@@ -26,6 +26,19 @@ ros2 run joy joy_node
 
 ros2 launch kobuki_node kobuki_node-launch.py device:=/dev/kobuki
 
+4a. Optional: Enable the camera using:
+
+ros2 run v4l2_camera v4l2_camera_node --ros-args \
+  -p video_device:=/dev/video2 \
+  -p pixel_format:=YUYV \
+  -p image_size:="[720,480]"
+
+(note: resolution is increased here) 
+
+then use:
+
+ros2 run trash_sorter camera_node
+
 5. tbd but for dualshock control make sure you run the nodes controller_node and listener_node using ros2 run trash_sorter [node]
 - Controller node (testpublisher.py)
 - Listener node (challenge_node.py; Main node for running the machine)

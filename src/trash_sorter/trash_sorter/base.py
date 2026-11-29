@@ -12,7 +12,7 @@ class BaseController:
         self.cmd_pub = node.create_publisher(Twist, "/commands/velocity", 10)
 
         # Target & current velocities
-        self.linear_speed = 0.35       # m/s
+        self.linear_speed = 0.28       # m/s
         self.angular_speed = 0.90      # rad/s
         self.max_linear_accel = 1.2    # m/s^2
         self.max_angular_accel = 1.8   # rad/s^2
