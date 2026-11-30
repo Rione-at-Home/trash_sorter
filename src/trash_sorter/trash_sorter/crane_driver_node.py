@@ -11,12 +11,12 @@ from dynamixel_sdk import PacketHandler
 from std_msgs import msg
 from std_msgs.msg import Int32
 
-ADDR_MOVING_SPEED = 15
+ADDR_MOVING_SPEED = 32
 
 
 PROTOCOL_VERSION = 1.0
 
-PORT_NAME = "/dev/ttyUSB0" # FIXME - arm experiment
+PORT_NAME = "/dev/ttyUSB1" # FIXME - arm experiment
 BAUDRATE = 1000000
 
 ADDR_GOAL_POSITION = 30
@@ -107,7 +107,7 @@ class CranePlusDriver(Node):
 
         speed = int(msg.data / 100.0 * 1023)
 
-        speed = max(20, min(speed, 1023))
+        speed = 1
 
         for dxl_id in JOINT_TO_ID.values():
 
